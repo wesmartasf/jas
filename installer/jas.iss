@@ -11,7 +11,7 @@
 ;   iscc installer\jas.iss /DAppVersion=0.1.0
 ;
 ; Silent install:
-;   JAS-Setup-0.1.0-x64.exe /VERYSILENT /PORT=8787
+;   JAS-installer-x86_64.exe /VERYSILENT /PORT=8787
 
 #ifndef AppVersion
   #define AppVersion "0.1.0"
@@ -41,7 +41,7 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 OutputDir=..\dist-installer
-OutputBaseFilename=JAS-Setup-{#AppVersion}-x64
+OutputBaseFilename=JAS-installer-x86_64
 UninstallDisplayName=JAS (Jackson's App Sensei)
 UninstallDisplayIcon={app}\jas.ico
 VersionInfoVersion={#AppVersion}.0
