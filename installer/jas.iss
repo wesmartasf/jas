@@ -1,13 +1,16 @@
-; Inno Setup script for JAS on Windows 11 (x64).
+; Inno Setup script for JAS on Windows 11 (x64), per-user install.
+;
+; Installs to %LOCALAPPDATA%\Programs\JAS without administrator rights. Data
+; lives in %LOCALAPPDATA%\JAS. JAS runs as the signed-in user, started by
+; jas-launcher.exe (optionally at every sign-in).
 ;
 ; Build (from the repo root, after `cargo leptos build --release` and staging
-; dist\jas.exe, dist\target\site\, installer\stage\jas-service.exe and
-; installer\stage\jas-launcher.exe):
+; dist\jas.exe, dist\target\site\ and installer\stage\jas-launcher.exe):
 ;
 ;   iscc installer\jas.iss /DAppVersion=0.1.0
 ;
 ; Silent install:
-;   JAS-Setup-0.1.0-x64.exe /VERYSILENT /PORT=8787 /LAN=0
+;   JAS-Setup-0.1.0-x64.exe /VERYSILENT /PORT=8787
 
 #ifndef AppVersion
   #define AppVersion "0.1.0"
@@ -16,7 +19,6 @@
   #define DistDir "..\dist"
 #endif
 #define DefaultPort "8787"
-#define ServiceName "JAS"
 
 [Setup]
 AppId={{DB8BE6A1-43CF-4D36-AB8D-930876410487}
@@ -26,11 +28,12 @@ AppVerName=JAS {#AppVersion}
 AppPublisher=JAS community installer
 AppPublisherURL=https://github.com/jkcoxson/jas
 AppSupportURL=https://github.com/jkcoxson/jas/issues
+; With PrivilegesRequired=lowest, {autopf} is %LOCALAPPDATA%\Programs.
 DefaultDirName={autopf}\JAS
 DefaultGroupName=JAS
 DisableProgramGroupPage=yes
 LicenseFile=license.txt
-PrivilegesRequired=admin
+PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.19041
@@ -43,39 +46,34 @@ UninstallDisplayName=JAS (Jackson's App Sensei)
 VersionInfoVersion={#AppVersion}.0
 SetupLogging=yes
 
+[Tasks]
+Name: "autostart"; Description: "Start JAS automatically when I sign in to Windows"
+Name: "desktopicon"; Description: "Create a &desktop shortcut that opens the JAS portal"; Flags: unchecked
+
 [Files]
 Source: "{#DistDir}\jas.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#DistDir}\target\site\*"; DestDir: "{app}\site"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "stage\jas-service.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "stage\jas-launcher.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "jas-service.xml"; DestDir: "{app}"; Flags: ignoreversion
 Source: "scripts\configure.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
-Source: "scripts\wait-for-port.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
+Source: "scripts\stop-jas.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "scripts\test-port.ps1"; DestDir: "{tmp}"; Flags: dontcopy
-
-[Tasks]
-Name: "desktopicon"; Description: "Create a &desktop shortcut that opens the JAS portal"; Flags: unchecked
 
 [Icons]
 Name: "{group}\JAS Portal"; Filename: "{app}\jas-launcher.exe"
 Name: "{autodesktop}\JAS Portal"; Filename: "{app}\jas-launcher.exe"; Tasks: desktopicon
-Name: "{group}\JAS data folder"; Filename: "{commonappdata}\JAS"
-Name: "{group}\JAS logs"; Filename: "{commonappdata}\JAS\logs"
+Name: "{group}\JAS data folder"; Filename: "{localappdata}\JAS"
+Name: "{group}\JAS logs"; Filename: "{localappdata}\JAS\logs"
 Name: "{group}\Uninstall JAS"; Filename: "{uninstallexe}"
 
 [Registry]
-Root: HKLM; Subkey: "Software\JAS"; ValueType: string; ValueName: "Port"; ValueData: "{code:GetPort}"; Flags: uninsdeletekey
-Root: HKLM; Subkey: "Software\JAS"; ValueType: string; ValueName: "Lan"; ValueData: "{code:GetLan}"; Flags: uninsdeletekey
-Root: HKLM; Subkey: "Software\JAS"; ValueType: string; ValueName: "InstallDir"; ValueData: "{app}"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\JAS"; ValueType: string; ValueName: "Port"; ValueData: "{code:GetPort}"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "JAS"; ValueData: """{app}\jas-launcher.exe"" --background"; Flags: uninsdeletevalue; Tasks: autostart
 
 [Run]
-Filename: "http://localhost:{code:GetPort}/"; Description: "Open the JAS portal"; Flags: postinstall shellexec skipifsilent
+Filename: "{app}\jas-launcher.exe"; Description: "Open the JAS portal"; Flags: postinstall nowait skipifsilent
 
 [UninstallRun]
-Filename: "{sys}\net.exe"; Parameters: "stop {#ServiceName}"; RunOnceId: "StopService"; Flags: runhidden waituntilterminated
-Filename: "{app}\jas-service.exe"; Parameters: "uninstall"; RunOnceId: "RemoveService"; Flags: runhidden waituntilterminated
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""JAS Portal"""; RunOnceId: "RemoveFirewallPortal"; Flags: runhidden waituntilterminated
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""JAS mDNS"""; RunOnceId: "RemoveFirewallMdns"; Flags: runhidden waituntilterminated
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File ""{app}\scripts\stop-jas.ps1"" -InstallDir ""{app}"""; RunOnceId: "StopJas"; Flags: runhidden waituntilterminated
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"
@@ -84,7 +82,6 @@ Type: filesandordirs; Name: "{app}"
 var
   PortPage: TWizardPage;
   PortEdit: TNewEdit;
-  LanCheck: TNewCheckBox;
 
 function PowerShellExe: String;
 begin
@@ -109,22 +106,17 @@ end;
 
 function DataDir: String;
 begin
-  Result := ExpandConstant('{commonappdata}\JAS');
+  Result := ExpandConstant('{localappdata}\JAS');
 end;
 
-function ServiceInstalled: Boolean;
-begin
-  Result := RegKeyExists(HKLM, 'SYSTEM\CurrentControlSet\Services\{#ServiceName}');
-end;
-
-function PreviousValue(const ValueName, Fallback: String): String;
+function PreviousPort: String;
 var
   S: String;
 begin
-  if RegQueryStringValue(HKLM, 'Software\JAS', ValueName, S) and (S <> '') then
+  if RegQueryStringValue(HKCU, 'Software\JAS', 'Port', S) and (S <> '') then
     Result := S
   else
-    Result := Fallback;
+    Result := '{#DefaultPort}';
 end;
 
 function CurrentPort: Integer;
@@ -137,32 +129,12 @@ begin
   Result := IntToStr(CurrentPort);
 end;
 
-function GetLan(Param: String): String;
-begin
-  if LanCheck.Checked then
-    Result := '1'
-  else
-    Result := '0';
-end;
-
-function BindAddress: String;
-begin
-  if LanCheck.Checked then
-    Result := '0.0.0.0'
-  else
-    Result := '127.0.0.1';
-end;
-
 procedure InitializeWizard;
 var
-  PortLabel, PortHint, LanHint: TNewStaticText;
-  DefaultPortText, DefaultLan: String;
+  PortLabel, PortHint: TNewStaticText;
 begin
-  DefaultPortText := ExpandConstant('{param:PORT|' + PreviousValue('Port', '{#DefaultPort}') + '}');
-  DefaultLan := ExpandConstant('{param:LAN|' + PreviousValue('Lan', '0') + '}');
-
   PortPage := CreateCustomPage(wpSelectDir, 'Portal settings',
-    'Choose how you will open the JAS web portal.');
+    'Choose the port for the JAS web portal.');
 
   PortLabel := TNewStaticText.Create(PortPage);
   PortLabel.Parent := PortPage.Surface;
@@ -175,45 +147,27 @@ begin
   PortEdit.Left := 0;
   PortEdit.Top := PortLabel.Top + PortLabel.Height + ScaleY(4);
   PortEdit.Width := ScaleX(80);
-  PortEdit.Text := DefaultPortText;
+  PortEdit.Text := ExpandConstant('{param:PORT|' + PreviousPort + '}');
 
   PortHint := TNewStaticText.Create(PortPage);
   PortHint.Parent := PortPage.Surface;
   PortHint.AutoSize := False;
   PortHint.WordWrap := True;
   PortHint.Left := 0;
-  PortHint.Top := PortEdit.Top + PortEdit.Height + ScaleY(6);
+  PortHint.Top := PortEdit.Top + PortEdit.Height + ScaleY(8);
   PortHint.Width := PortPage.SurfaceWidth;
-  PortHint.Height := ScaleY(32);
-  PortHint.Caption := 'JAS defaults to 8787 here. Setup checks that Windows lets it listen on ' +
-    'the port before installing.';
-
-  LanCheck := TNewCheckBox.Create(PortPage);
-  LanCheck.Parent := PortPage.Surface;
-  LanCheck.Left := 0;
-  LanCheck.Top := PortHint.Top + PortHint.Height + ScaleY(16);
-  LanCheck.Width := PortPage.SurfaceWidth;
-  LanCheck.Caption := 'Allow other devices on my network to open the portal';
-  LanCheck.Checked := (DefaultLan = '1');
-
-  LanHint := TNewStaticText.Create(PortPage);
-  LanHint.Parent := PortPage.Surface;
-  LanHint.AutoSize := False;
-  LanHint.WordWrap := True;
-  LanHint.Left := ScaleX(18);
-  LanHint.Top := LanCheck.Top + LanCheck.Height + ScaleY(4);
-  LanHint.Width := PortPage.SurfaceWidth - ScaleX(18);
-  LanHint.Height := ScaleY(64);
-  LanHint.Caption := 'Leave this off to keep the portal reachable only from this PC ' +
-    '(http://localhost). Turning it on listens on all interfaces and adds Windows Firewall ' +
-    'rules for private and domain networks. The portal has no password, so only enable it on a ' +
-    'network you trust. JAS reaches your iPhone by connecting out to it; this option is not needed for that.';
+  PortHint.Height := ScaleY(96);
+  PortHint.Caption := 'JAS defaults to 8787. Setup checks that Windows lets it listen on the port ' +
+    'before installing.' + #13#10 + #13#10 +
+    'The portal is reachable only from this PC (http://localhost:<port>/) and has no password. ' +
+    'JAS reaches your iPhone by connecting out to it. To open the portal to other devices later, ' +
+    'edit "bind" in ' + DataDir + '\jas.toml.';
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Port: Integer;
-  HadService: Boolean;
+  StopScript: String;
 begin
   Result := '';
   Port := CurrentPort;
@@ -223,92 +177,59 @@ begin
     Exit;
   end;
 
-  // Stop an existing install first so its own listener does not block the port test.
-  HadService := ServiceInstalled;
-  if HadService then
-    RunHidden(ExpandConstant('{sys}\net.exe'), 'stop {#ServiceName}');
+  // Stop a running JAS from a previous install so its files can be replaced
+  // and its own listener does not block the port test.
+  StopScript := ExpandConstant('{app}\scripts\stop-jas.ps1');
+  if FileExists(StopScript) then
+    RunScript(StopScript, '-InstallDir "' + ExpandConstant('{app}') + '"');
 
   ExtractTemporaryFile('test-port.ps1');
   if RunScript(ExpandConstant('{tmp}\test-port.ps1'),
-       '-Port ' + IntToStr(Port) + ' -BindAddress ' + BindAddress) <> 0 then
+       '-Port ' + IntToStr(Port) + ' -BindAddress 127.0.0.1') <> 0 then
   begin
-    if HadService then
-      RunHidden(ExpandConstant('{sys}\net.exe'), 'start {#ServiceName}');
     Result := Format('Windows will not let JAS listen on port %d. It is either in use by another ' +
       'program or reserved by Windows. Go back and choose a different port (for example 8788).', [Port]);
-    Exit;
   end;
-
-  // Remove the old service registration so the new definition is installed cleanly.
-  if HadService and FileExists(ExpandConstant('{app}\jas-service.exe')) then
-    RunHidden(ExpandConstant('{app}\jas-service.exe'), 'uninstall');
 end;
 
 function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo,
   MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: String): String;
-var
-  Access: String;
 begin
-  if LanCheck.Checked then
-    Access := 'Any device on your network (firewall rules added)'
-  else
-    Access := 'This PC only';
   Result := MemoDirInfo + NewLine + NewLine +
     'Portal:' + NewLine +
-    Space + 'Address: http://localhost:' + IntToStr(CurrentPort) + '/' + NewLine +
-    Space + 'Reachable from: ' + Access + NewLine + NewLine +
+    Space + 'http://localhost:' + IntToStr(CurrentPort) + '/ (this PC only)' + NewLine + NewLine +
     'Data folder:' + NewLine +
-    Space + DataDir + NewLine + NewLine +
-    'JAS will be installed as a Windows service that starts automatically.';
+    Space + DataDir;
+  if MemoTasksInfo <> '' then
+    Result := Result + NewLine + NewLine + MemoTasksInfo;
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 var
-  Port: String;
-  Failed: Boolean;
   AppDir: String;
 begin
   if CurStep <> ssPostInstall then
     Exit;
 
-  Port := IntToStr(CurrentPort);
   AppDir := ExpandConstant('{app}');
-  Failed := False;
 
   if RunScript(AppDir + '\scripts\configure.ps1',
-       '-Port ' + Port + ' -AllowLan ' + GetLan('') + ' -DataDir "' + DataDir + '"') <> 0 then
+       '-Port ' + IntToStr(CurrentPort) + ' -DataDir "' + DataDir + '"') <> 0 then
   begin
     SuppressibleMsgBox('Setup could not write the JAS configuration in ' + DataDir +
-      '. The service was not started.', mbError, MB_OK, IDOK);
+      '. JAS was not started.', mbError, MB_OK, IDOK);
     Exit;
   end;
 
-  // Firewall rules are only needed when the portal listens beyond this PC.
-  RunHidden(ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall delete rule name="JAS Portal"');
-  RunHidden(ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall delete rule name="JAS mDNS"');
-  if LanCheck.Checked then
-  begin
-    RunHidden(ExpandConstant('{sys}\netsh.exe'),
-      'advfirewall firewall add rule name="JAS Portal" dir=in action=allow protocol=TCP localport=' +
-      Port + ' profile=private,domain program="' + AppDir + '\jas.exe"');
-    RunHidden(ExpandConstant('{sys}\netsh.exe'),
-      'advfirewall firewall add rule name="JAS mDNS" dir=in action=allow protocol=UDP ' +
-      'profile=private,domain program="' + AppDir + '\jas.exe"');
-  end;
+  // An upgrade where "start at sign-in" was switched off must drop the old entry.
+  if not WizardIsTaskSelected('autostart') then
+    RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'JAS');
 
-  if RunHidden(AppDir + '\jas-service.exe', 'install') <> 0 then
-    Failed := True;
-  if (not Failed) and (RunHidden(AppDir + '\jas-service.exe', 'start') <> 0) then
-    Failed := True;
-
-  if (not Failed) and
-     (RunScript(AppDir + '\scripts\wait-for-port.ps1', '-Port ' + Port + ' -TimeoutSec 30') <> 0) then
-    Failed := True;
-
-  if Failed then
-    SuppressibleMsgBox('JAS was installed, but the service did not start listening on port ' + Port +
-      '.' + #13#10 + #13#10 + 'Check the logs in ' + DataDir + '\logs, or reinstall and pick a different port.',
-      mbError, MB_OK, IDOK);
+  // Start JAS now. The launcher waits until the port answers (up to 30 s).
+  if RunHidden(AppDir + '\jas-launcher.exe', '--background --quiet') <> 0 then
+    SuppressibleMsgBox('JAS was installed, but it did not start listening on port ' +
+      IntToStr(CurrentPort) + '.' + #13#10 + #13#10 + 'Check the log at ' + DataDir +
+      '\logs\jas.log, or reinstall and pick a different port.', mbError, MB_OK, IDOK);
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
