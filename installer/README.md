@@ -19,7 +19,7 @@ and restarts if it crashes.
 - Optionally lets other devices on your network open the portal. This is **off by
   default** because the portal has no password. When on, it binds `0.0.0.0` and
   adds Windows Firewall rules for private and domain networks only.
-- Adds Start Menu shortcuts for the portal, data folder and logs.
+- Adds a **JAS Portal** shortcut (Start Menu, optional desktop icon). It runs `jas-launcher.exe`, a tiny program that reads the port from the registry and opens the portal in your default browser, or shows a message if the service is not running. Also adds Start Menu shortcuts for the data folder and logs.
 
 Open the portal at `http://localhost:8787/` (or the port you chose).
 
@@ -59,6 +59,8 @@ Locally on Windows, after `cargo leptos build --release`:
 
 ```powershell
 mkdir dist\target, installer\stage
+cargo build --release --manifest-path installer\launcher\Cargo.toml
+copy installer\launcher\target\release\jas-launcher.exe installer\stage\
 copy target\release\jas.exe dist\
 xcopy /E /I target\site dist\target\site
 Invoke-WebRequest https://github.com/winsw/winsw/releases/download/v2.12.0/WinSW-x64.exe -OutFile installer\stage\jas-service.exe

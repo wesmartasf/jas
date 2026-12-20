@@ -1,0 +1,17 @@
+[package]
+name = "jas-launcher"
+version = "0.1.0"
+edition = "2021"
+description = "Opens the JAS web portal in the default browser"
+
+# Standalone package: not part of the main JAS build.
+[workspace]
+
+[dependencies]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

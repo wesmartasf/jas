@@ -1,7 +1,8 @@
 ; Inno Setup script for JAS on Windows 11 (x64).
 ;
 ; Build (from the repo root, after `cargo leptos build --release` and staging
-; dist\jas.exe, dist\target\site\ and installer\stage\jas-service.exe):
+; dist\jas.exe, dist\target\site\, installer\stage\jas-service.exe and
+; installer\stage\jas-launcher.exe):
 ;
 ;   iscc installer\jas.iss /DAppVersion=0.1.0
 ;
@@ -46,16 +47,18 @@ SetupLogging=yes
 Source: "{#DistDir}\jas.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#DistDir}\target\site\*"; DestDir: "{app}\site"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "stage\jas-service.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "stage\jas-launcher.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "jas-service.xml"; DestDir: "{app}"; Flags: ignoreversion
 Source: "scripts\configure.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "scripts\wait-for-port.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "scripts\test-port.ps1"; DestDir: "{tmp}"; Flags: dontcopy
 
-[INI]
-Filename: "{app}\JAS Portal.url"; Section: "InternetShortcut"; Key: "URL"; String: "http://localhost:{code:GetPort}/"
+[Tasks]
+Name: "desktopicon"; Description: "Create a &desktop shortcut that opens the JAS portal"; Flags: unchecked
 
 [Icons]
-Name: "{group}\JAS Portal"; Filename: "{app}\JAS Portal.url"
+Name: "{group}\JAS Portal"; Filename: "{app}\jas-launcher.exe"
+Name: "{autodesktop}\JAS Portal"; Filename: "{app}\jas-launcher.exe"; Tasks: desktopicon
 Name: "{group}\JAS data folder"; Filename: "{commonappdata}\JAS"
 Name: "{group}\JAS logs"; Filename: "{commonappdata}\JAS\logs"
 Name: "{group}\Uninstall JAS"; Filename: "{uninstallexe}"

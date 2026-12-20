@@ -73,6 +73,13 @@ jobs:
             throw "WinSW checksum mismatch (expected $env:WINSW_SHA256)."
           }
 
+      - name: Build portal launcher
+        shell: pwsh
+        run: |
+          cargo test --manifest-path installer/launcher/Cargo.toml
+          cargo build --release --manifest-path installer/launcher/Cargo.toml
+          Copy-Item installer/launcher/target/release/jas-launcher.exe installer/stage/jas-launcher.exe
+
       - name: Install Inno Setup
         shell: pwsh
         run: choco install innosetup --no-progress -y
