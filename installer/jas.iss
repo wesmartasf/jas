@@ -158,7 +158,7 @@ begin
   PortHint.Height := ScaleY(96);
   PortHint.Caption := 'JAS defaults to 8787. Setup checks that Windows lets it listen on the port ' +
     'before installing.' + #13#10 + #13#10 +
-    'The portal is reachable only from this PC (http://localhost:<port>/) and has no password. ' +
+    'The portal is reachable only from this PC (http://127.0.0.1:<port>/) and has no password. ' +
     'JAS reaches your iPhone by connecting out to it. To open the portal to other devices later, ' +
     'edit "bind" in ' + DataDir + '\jas.toml.';
 end;
@@ -196,7 +196,7 @@ function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoType
 begin
   Result := MemoDirInfo + NewLine + NewLine +
     'Portal:' + NewLine +
-    Space + 'http://localhost:' + IntToStr(CurrentPort) + '/ (this PC only)' + NewLine + NewLine +
+    Space + 'http://127.0.0.1:' + IntToStr(CurrentPort) + '/ (this PC only)' + NewLine + NewLine +
     'Data folder:' + NewLine +
     Space + DataDir;
   if MemoTasksInfo <> '' then
