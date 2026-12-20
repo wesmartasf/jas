@@ -7,6 +7,10 @@ on:
         description: "Optional: run ID of a finished 'Build' workflow run. Reuses its jas-Windows-X64 artifact instead of recompiling JAS (much faster)."
         required: false
         default: ""
+      jas_repo:
+        description: "Optional: owner/repo that run belongs to, e.g. jkcoxson/jas. Leave empty for this repo."
+        required: false
+        default: ""
   push:
     tags:
       - "v*"
@@ -69,7 +73,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run download ${{ inputs.jas_run_id }} --name jas-Windows-X64 --dir dist
+        run: gh run download ${{ inputs.jas_run_id }} --repo "${{ inputs.jas_repo || github.repository }}" --name jas-Windows-X64 --dir dist
 
       - name: Check jas.exe does not need OpenSSL DLLs
         shell: pwsh
