@@ -97,6 +97,12 @@ JAS_SECRET_KEY=<32-byte-hex> ./jas
 
 The `JAS_SECRET_KEY` flag is optional but protects your data locally. You can build the project yourself or download a prebuilt binary from [GitHub Actions](https://github.com/jkcoxson/jas/actions).
 
+### Windows installer
+
+A standard Setup wizard for Windows 11 lives in [`installer/`](installer/README.md). It installs JAS as an
+auto-starting service with the portal on port 8787 (changeable in the wizard). Build it with the
+**Windows installer** GitHub Actions workflow.
+
 ### Docker
 
 ```bash

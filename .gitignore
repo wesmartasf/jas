@@ -18,3 +18,8 @@ jas.toml
 
 # Docker stuff
 data/
+
+# Windows installer build output
+dist/
+dist-installer/
+installer/stage/

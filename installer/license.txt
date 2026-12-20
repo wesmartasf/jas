@@ -1,0 +1,19 @@
+JAS (Jackson's App Sensei)
+Copyright (c) Jackson Coxson
+https://github.com/jkcoxson/jas
+
+Non-commercial usage and modification of JAS-specific code is licensed
+under the MIT license.
+
+Commercial usage requires explicit, written permission from Jackson Coxson.
+
+All dependencies remain under their original licenses.
+
+----------------------------------------------------------------------
+
+This installer is community packaging of the upstream project. It bundles
+WinSW (MIT License, https://github.com/winsw/winsw) to run JAS as a Windows
+service.
+
+The JAS web portal has no built-in authentication. Do not expose it to the
+internet or to networks you do not trust. Use at your own risk.

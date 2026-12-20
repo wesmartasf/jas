@@ -1,0 +1,104 @@
+name: Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+env:
+  WINSW_VERSION: v2.12.0
+  # Optional: pin the WinSW download. Run the workflow once, copy the SHA256
+  # printed in the "Fetch WinSW" step, and paste it here to enforce it.
+  WINSW_SHA256: ""
+
+jobs:
+  installer:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache cargo registry and git dependencies
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-cargo-
+
+      - name: Install cargo-leptos
+        uses: baptiste0928/cargo-install@v3
+        with:
+          crate: cargo-leptos
+
+      - name: Build with leptos
+        run: cargo leptos build --release
+
+      - name: Stage build output
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/target | Out-Null
+          Copy-Item target/release/jas.exe dist/jas.exe
+          Copy-Item -Recurse target/site dist/target/site
+
+      - name: Check jas.exe does not need OpenSSL DLLs
+        shell: pwsh
+        run: |
+          if (Select-String -Path dist/jas.exe -Pattern 'libssl-3|libcrypto-3' -Quiet) {
+            throw 'jas.exe references OpenSSL DLLs; bundle them or enable vendored OpenSSL.'
+          }
+
+      - name: Fetch WinSW
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force installer/stage | Out-Null
+          $url = "https://github.com/winsw/winsw/releases/download/$env:WINSW_VERSION/WinSW-x64.exe"
+          Invoke-WebRequest -Uri $url -OutFile installer/stage/jas-service.exe
+          $hash = (Get-FileHash installer/stage/jas-service.exe -Algorithm SHA256).Hash
+          Write-Host "WinSW $env:WINSW_VERSION SHA256: $hash"
+          if ($env:WINSW_SHA256 -and ($hash -ne $env:WINSW_SHA256.ToUpper())) {
+            throw "WinSW checksum mismatch (expected $env:WINSW_SHA256)."
+          }
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+
+      - name: Read version from Cargo.toml
+        id: version
+        shell: pwsh
+        run: |
+          $m = Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1
+          $v = $m.Matches[0].Groups[1].Value
+          "value=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=${{ steps.version.outputs.value }}" installer/jas.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: JAS-Setup-Windows-x64
+          path: dist-installer/*.exe
+
+      - name: Attach installer to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist-installer/*.exe
