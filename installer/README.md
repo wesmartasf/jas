@@ -30,18 +30,18 @@ with the right config and asset paths, and writes its output to
 (`jas-launcher.exe --tray`) in the notification area:
 
 - **Double-click** the tray icon (or right-click > **Open JAS portal**) to open
-  `http://localhost:<port>/` in your browser.
+  `http://127.0.0.1:<port>/` in your browser.
 - **Right-click > Stop JAS and exit** to stop the JAS server immediately and
   remove the tray icon.
 
 The **JAS** shortcut starts JAS (and the tray icon) if it is not running and
-opens `http://localhost:<port>/` in your browser. At sign-in the same launcher
+opens `http://127.0.0.1:<port>/` in your browser. At sign-in the same launcher
 runs with `--background` (no browser).
 
 Because JAS runs as you, it only runs while you are signed in. It will not
 refresh apps while the PC is restarting with nobody signed in.
 
-Open the portal at `http://localhost:8787/` (or the port you chose).
+Open the portal at `http://127.0.0.1:8787/` (or the port you chose).
 
 ## Silent install
 
