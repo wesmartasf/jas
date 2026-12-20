@@ -2,17 +2,20 @@
 
 A standard Setup wizard for running JAS natively on Windows 11 (x64), built with
 [Inno Setup](https://jrsoftware.org/isinfo.php). It is a **per-user install**: no
-administrator prompt, nothing outside your own profile.
+administrator prompt, and everything lives inside a single folder:
+**`%LOCALAPPDATA%\Programs\JAS`**.
 
 ## What the wizard does
 
 - Installs `jas.exe`, the web assets, the icon and the launcher to
   `%LOCALAPPDATA%\Programs\JAS` (usually `C:\Users\<you>\AppData\Local\Programs\JAS`).
+- Stores all data, config, database, stored IPAs, and logs in
+  `%LOCALAPPDATA%\Programs\JAS\data`.
 - Asks for the portal **port (default 8787)** and tests that Windows lets JAS
   listen on it before installing. If the port is taken or reserved (Hyper-V, WSL
   and Docker reserve ranges), it asks you to pick another one instead of failing
   at first launch.
-- Writes `%LOCALAPPDATA%\JAS\jas.toml` with that port, absolute paths for the
+- Writes `%LOCALAPPDATA%\Programs\JAS\data\jas.toml` with that port, absolute paths for the
   database and IPA folder, and a freshly generated secret key. Upgrades keep the
   existing file and key and only update the port.
 - Listens on `127.0.0.1` only. The portal has no password, so it is reachable
@@ -26,7 +29,7 @@ administrator prompt, nothing outside your own profile.
 
 There is no Windows service. `jas-launcher.exe` starts `jas.exe` hidden, as you,
 with the right config and asset paths, and writes its output to
-`%LOCALAPPDATA%\JAS\logs\jas.log`. It also starts a lightweight system tray icon
+`%LOCALAPPDATA%\Programs\JAS\data\logs\jas.log`. It also starts a lightweight system tray icon
 (`jas-launcher.exe --tray`) in the notification area:
 
 - **Double-click** the tray icon (or right-click > **Open JAS portal**) to open
@@ -46,7 +49,7 @@ Open the portal at `http://127.0.0.1:8787/` (or the port you chose).
 ## Silent install
 
 ```
-JAS-Setup-0.1.0-x64.exe /VERYSILENT /PORT=8787
+JAS-installer-x86_64.exe /VERYSILENT /PORT=8787
 ```
 
 ## Files and logs
@@ -54,9 +57,9 @@ JAS-Setup-0.1.0-x64.exe /VERYSILENT /PORT=8787
 | Path | Contents |
 | --- | --- |
 | `%LOCALAPPDATA%\Programs\JAS` | program files, launcher, icon |
-| `%LOCALAPPDATA%\JAS\jas.toml` | configuration and secret key |
-| `%LOCALAPPDATA%\JAS\jas.db`, `ipas\` | database and stored IPAs |
-| `%LOCALAPPDATA%\JAS\logs\jas.log` | server output |
+| `%LOCALAPPDATA%\Programs\JAS\data\jas.toml` | configuration and secret key |
+| `%LOCALAPPDATA%\Programs\JAS\data\jas.db`, `ipas\` | database and stored IPAs |
+| `%LOCALAPPDATA%\Programs\JAS\data\logs\jas.log` | server output |
 
 To change the port later, edit `bind` in `jas.toml` and restart JAS (use
 **Stop JAS and exit** from the tray icon, then open the JAS shortcut), or
@@ -65,13 +68,15 @@ re-run the installer.
 ## Uninstall
 
 Use Settings > Apps. The uninstaller stops JAS and its tray icon, removes the
-sign-in entry, then asks whether to also delete the data folder (default: keep).
+sign-in entry and program files, then asks whether to also delete `data\`
+(default: keep).
 
 ## Building
 
-CI: run the **Windows installer** workflow (Actions tab), or push a tag like
-`v0.1.0` to also attach the installer to a GitHub release. The installer is
-uploaded as the `JAS-Setup-Windows-x64` artifact (a zip containing the `.exe`).
+CI: pushing commits triggers the **Windows installer** workflow (or run it manually
+from the Actions tab). Pushing a tag like `v0.1.0` also attaches the installer to a
+GitHub release. The installer is uploaded as the `JAS-Setup-Windows-x64` artifact
+(a zip containing `JAS-installer-x86_64.exe`).
 
 To skip recompiling JAS, first let the **Build** workflow finish, then start
 **Windows installer** with its run ID (the number in the run URL) in the
@@ -90,7 +95,7 @@ xcopy /E /I target\site dist\target\site
 iscc installer\jas.iss /DAppVersion=0.1.0
 ```
 
-Output: `dist-installer\JAS-Setup-0.1.0-x64.exe`.
+Output: `dist-installer\JAS-installer-x86_64.exe`.
 
 ## Notes
 
