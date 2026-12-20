@@ -147,7 +147,7 @@ fn spawn_tray() {
 }
 
 fn open_portal(port: u16) {
-    let url = format!("http://localhost:{port}/");
+    let url = format!("http://127.0.0.1:{port}/");
     let _ = hidden("cmd.exe", &["/c", "start", "", &url]).spawn();
 }
 
@@ -427,7 +427,7 @@ mod tray {
         nid.u_flags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
         nid.u_callback_message = WM_TRAYICON;
         nid.h_icon = h_icon;
-        nid.sz_tip = tooltip_buf(&format!("JAS (localhost:{port})"));
+        nid.sz_tip = tooltip_buf(&format!("JAS (127.0.0.1:{port})"));
         Shell_NotifyIconW(NIM_ADD, &nid);
     }
 
