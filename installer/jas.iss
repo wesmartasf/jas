@@ -1,9 +1,9 @@
 ; Inno Setup script for JAS on Windows 11 (x64), per-user install.
 ;
-; Installs to %LOCALAPPDATA%\Programs\JAS without administrator rights. Data
-; lives in %LOCALAPPDATA%\JAS. JAS runs as the signed-in user, started by
-; jas-launcher.exe (optionally at every sign-in) with a system tray icon to
-; open the portal or stop the server.
+; Everything lives under %LOCALAPPDATA%\Programs\JAS without administrator
+; rights. Data, config, and logs live in {app}\data. JAS runs as the signed-in
+; user, started by jas-launcher.exe (optionally at every sign-in) with a
+; system tray icon to open the portal or stop the server.
 ;
 ; Build (from the repo root, after `cargo leptos build --release` and staging
 ; dist\jas.exe, dist\target\site\ and installer\stage\jas-launcher.exe):
@@ -75,7 +75,11 @@ Filename: "{app}\jas-launcher.exe"; Description: "Open the JAS portal"; Flags: p
 Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File ""{app}\scripts\stop-jas.ps1"" -InstallDir ""{app}"""; RunOnceId: "StopJas"; Flags: runhidden waituntilterminated
 
 [UninstallDelete]
-Type: filesandordirs; Name: "{app}"
+Type: files; Name: "{app}\jas.exe"
+Type: filesandordirs; Name: "{app}\site"
+Type: files; Name: "{app}\jas-launcher.exe"
+Type: files; Name: "{app}\jas.ico"
+Type: filesandordirs; Name: "{app}\scripts"
 
 [Code]
 var
@@ -105,7 +109,7 @@ end;
 
 function DataDir: String;
 begin
-  Result := ExpandConstant('{localappdata}\JAS');
+  Result := ExpandConstant('{app}\data');
 end;
 
 function PreviousPort: String;
@@ -242,7 +246,10 @@ begin
            DataDir + '?' + #13#10 + #13#10 +
            'Choose No to keep it for a future reinstall.',
            mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+      begin
         DelTree(DataDir, True, True, True);
+        RemoveDir(ExpandConstant('{app}'));
+      end;
     end;
   end;
 end;
