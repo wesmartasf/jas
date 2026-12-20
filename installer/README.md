@@ -6,7 +6,7 @@ administrator prompt, nothing outside your own profile.
 
 ## What the wizard does
 
-- Installs `jas.exe`, the web assets and the launcher to
+- Installs `jas.exe`, the web assets, the icon and the launcher to
   `%LOCALAPPDATA%\Programs\JAS` (usually `C:\Users\<you>\AppData\Local\Programs\JAS`).
 - Asks for the portal **port (default 8787)** and tests that Windows lets JAS
   listen on it before installing. If the port is taken or reserved (Hyper-V, WSL
@@ -18,16 +18,25 @@ administrator prompt, nothing outside your own profile.
 - Listens on `127.0.0.1` only. The portal has no password, so it is reachable
   only from this PC. To open it to your network, change `bind` to `0.0.0.0:<port>`
   in `jas.toml` and allow `jas.exe` through Windows Firewall.
-- Adds a **JAS** shortcut (Start Menu, optional desktop icon) and,
-  optionally, starts JAS every time you sign in to Windows.
+- Adds a single **JAS** shortcut directly in the Start Menu (no folder), an
+  optional desktop icon, and optionally starts JAS every time you sign in to
+  Windows.
 
 ## How JAS runs
 
 There is no Windows service. `jas-launcher.exe` starts `jas.exe` hidden, as you,
 with the right config and asset paths, and writes its output to
-`%LOCALAPPDATA%\JAS\logs\jas.log`. The **JAS** shortcut starts JAS if it is
-not running and then opens `http://localhost:<port>/` in your browser. At sign-in
-the same launcher runs with `--background` (no browser).
+`%LOCALAPPDATA%\JAS\logs\jas.log`. It also starts a lightweight system tray icon
+(`jas-launcher.exe --tray`) in the notification area:
+
+- **Double-click** the tray icon (or right-click > **Open JAS portal**) to open
+  `http://localhost:<port>/` in your browser.
+- **Right-click > Stop JAS and exit** to stop the JAS server immediately and
+  remove the tray icon.
+
+The **JAS** shortcut starts JAS (and the tray icon) if it is not running and
+opens `http://localhost:<port>/` in your browser. At sign-in the same launcher
+runs with `--background` (no browser).
 
 Because JAS runs as you, it only runs while you are signed in. It will not
 refresh apps while the PC is restarting with nobody signed in.
@@ -44,19 +53,19 @@ JAS-Setup-0.1.0-x64.exe /VERYSILENT /PORT=8787
 
 | Path | Contents |
 | --- | --- |
-| `%LOCALAPPDATA%\Programs\JAS` | program files, launcher |
+| `%LOCALAPPDATA%\Programs\JAS` | program files, launcher, icon |
 | `%LOCALAPPDATA%\JAS\jas.toml` | configuration and secret key |
 | `%LOCALAPPDATA%\JAS\jas.db`, `ipas\` | database and stored IPAs |
 | `%LOCALAPPDATA%\JAS\logs\jas.log` | server output |
 
-To change the port later, edit `bind` in `jas.toml` and restart JAS (end
-`jas.exe` in Task Manager, then use the JAS shortcut), or re-run the
-installer.
+To change the port later, edit `bind` in `jas.toml` and restart JAS (use
+**Stop JAS and exit** from the tray icon, then open the JAS shortcut), or
+re-run the installer.
 
 ## Uninstall
 
-Use Settings > Apps. The uninstaller stops JAS, removes the sign-in entry, then
-asks whether to also delete the data folder (default: keep).
+Use Settings > Apps. The uninstaller stops JAS and its tray icon, removes the
+sign-in entry, then asks whether to also delete the data folder (default: keep).
 
 ## Building
 
