@@ -7,10 +7,10 @@
 //   jas-launcher.exe --tray          internal: host the Windows notification-area icon
 //   --quiet                          never show message boxes; report failure by exit code
 //
-// Layout (per-user install):
+// Layout (per-user install, everything under %LOCALAPPDATA%\Programs\JAS):
 //   <install dir>\jas.exe, site\, jas.ico   next to this launcher
-//   %LOCALAPPDATA%\JAS\jas.toml             config, database, IPAs
-//   %LOCALAPPDATA%\JAS\logs\jas.log         server output
+//   <install dir>\data\jas.toml             config, database, IPAs
+//   <install dir>\data\logs\jas.log         server output
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 use std::env;
@@ -27,11 +27,8 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 #[cfg(windows)]
 const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
 
-fn data_dir() -> PathBuf {
-    env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("."))
-        .join("JAS")
+fn data_dir(install: &Path) -> PathBuf {
+    install.join("data")
 }
 
 /// Reads the port out of `bind = "host:port"` in jas.toml.
@@ -640,7 +637,7 @@ fn main() {
         .ok()
         .and_then(|p| p.parent().map(Path::to_path_buf))
         .unwrap_or_else(|| PathBuf::from("."));
-    let data = data_dir();
+    let data = data_dir(&install);
     let port = read_port(&data);
 
     if tray_mode {
