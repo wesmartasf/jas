@@ -2,12 +2,18 @@ name: Windows installer
 
 on:
   workflow_dispatch:
+    inputs:
+      jas_run_id:
+        description: "Optional: run ID of a finished 'Build' workflow run. Reuses its jas-Windows-X64 artifact instead of recompiling JAS (much faster)."
+        required: false
+        default: ""
   push:
     tags:
       - "v*"
 
 permissions:
   contents: write
+  actions: read
 
 env:
   WINSW_VERSION: v2.12.0
@@ -29,6 +35,7 @@ jobs:
           targets: wasm32-unknown-unknown
 
       - name: Cache cargo registry and git dependencies
+        if: ${{ inputs.jas_run_id == '' }}
         uses: actions/cache@v5
         with:
           path: |
@@ -40,19 +47,29 @@ jobs:
             ${{ runner.os }}-${{ runner.arch }}-cargo-
 
       - name: Install cargo-leptos
+        if: ${{ inputs.jas_run_id == '' }}
         uses: baptiste0928/cargo-install@v3
         with:
           crate: cargo-leptos
 
       - name: Build with leptos
+        if: ${{ inputs.jas_run_id == '' }}
         run: cargo leptos build --release
 
       - name: Stage build output
+        if: ${{ inputs.jas_run_id == '' }}
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist/target | Out-Null
           Copy-Item target/release/jas.exe dist/jas.exe
           Copy-Item -Recurse target/site dist/target/site
+
+      - name: Download prebuilt JAS
+        if: ${{ inputs.jas_run_id != '' }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download ${{ inputs.jas_run_id }} --name jas-Windows-X64 --dir dist
 
       - name: Check jas.exe does not need OpenSSL DLLs
         shell: pwsh

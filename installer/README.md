@@ -55,6 +55,8 @@ CI: run the **Windows installer** workflow (Actions tab), or push a tag like
 `v0.1.0` to also attach the installer to a GitHub release. The installer is
 uploaded as the `JAS-Setup-Windows-x64` artifact.
 
+To skip recompiling JAS, first let the **Build** workflow finish, then start **Windows installer** with its run ID (the number in the run URL) in the `jas_run_id` box. It reuses that run's `jas-Windows-X64` artifact and only builds the launcher and wizard (a couple of minutes).
+
 Locally on Windows, after `cargo leptos build --release`:
 
 ```powershell
