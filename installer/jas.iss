@@ -2,7 +2,8 @@
 ;
 ; Installs to %LOCALAPPDATA%\Programs\JAS without administrator rights. Data
 ; lives in %LOCALAPPDATA%\JAS. JAS runs as the signed-in user, started by
-; jas-launcher.exe (optionally at every sign-in).
+; jas-launcher.exe (optionally at every sign-in) with a system tray icon to
+; open the portal or stop the server.
 ;
 ; Build (from the repo root, after `cargo leptos build --release` and staging
 ; dist\jas.exe, dist\target\site\ and installer\stage\jas-launcher.exe):
@@ -30,7 +31,6 @@ AppPublisherURL=https://github.com/jkcoxson/jas
 AppSupportURL=https://github.com/jkcoxson/jas/issues
 ; With PrivilegesRequired=lowest, {autopf} is %LOCALAPPDATA%\Programs.
 DefaultDirName={autopf}\JAS
-DefaultGroupName=JAS
 DisableProgramGroupPage=yes
 LicenseFile=license.txt
 PrivilegesRequired=lowest
@@ -43,6 +43,7 @@ WizardStyle=modern
 OutputDir=..\dist-installer
 OutputBaseFilename=JAS-Setup-{#AppVersion}-x64
 UninstallDisplayName=JAS (Jackson's App Sensei)
+UninstallDisplayIcon={app}\jas.ico
 VersionInfoVersion={#AppVersion}.0
 SetupLogging=yes
 
@@ -54,16 +55,14 @@ Name: "desktopicon"; Description: "Create a &desktop shortcut that opens the JAS
 Source: "{#DistDir}\jas.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#DistDir}\target\site\*"; DestDir: "{app}\site"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "stage\jas-launcher.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\public\favicon.ico"; DestDir: "{app}"; DestName: "jas.ico"; Flags: ignoreversion
 Source: "scripts\configure.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "scripts\stop-jas.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "scripts\test-port.ps1"; DestDir: "{tmp}"; Flags: dontcopy
 
 [Icons]
-Name: "{group}\JAS"; Filename: "{app}\jas-launcher.exe"
-Name: "{autodesktop}\JAS"; Filename: "{app}\jas-launcher.exe"; Tasks: desktopicon
-Name: "{group}\JAS data folder"; Filename: "{localappdata}\JAS"
-Name: "{group}\JAS logs"; Filename: "{localappdata}\JAS\logs"
-Name: "{group}\Uninstall JAS"; Filename: "{uninstallexe}"
+Name: "{autoprograms}\JAS"; Filename: "{app}\jas-launcher.exe"; IconFilename: "{app}\jas.ico"
+Name: "{autodesktop}\JAS"; Filename: "{app}\jas-launcher.exe"; IconFilename: "{app}\jas.ico"; Tasks: desktopicon
 
 [Registry]
 Root: HKCU; Subkey: "Software\JAS"; ValueType: string; ValueName: "Port"; ValueData: "{code:GetPort}"; Flags: uninsdeletekey
@@ -225,7 +224,8 @@ begin
   if not WizardIsTaskSelected('autostart') then
     RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'JAS');
 
-  // Start JAS now. The launcher waits until the port answers (up to 30 s).
+  // Start JAS now. The launcher waits until the port answers (up to 30 s) and
+  // spawns the detached tray icon before exiting.
   if RunHidden(AppDir + '\jas-launcher.exe', '--background --quiet') <> 0 then
     SuppressibleMsgBox('JAS was installed, but it did not start listening on port ' +
       IntToStr(CurrentPort) + '.' + #13#10 + #13#10 + 'Check the log at ' + DataDir +
