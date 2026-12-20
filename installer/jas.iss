@@ -59,8 +59,8 @@ Source: "scripts\stop-jas.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "scripts\test-port.ps1"; DestDir: "{tmp}"; Flags: dontcopy
 
 [Icons]
-Name: "{group}\JAS Portal"; Filename: "{app}\jas-launcher.exe"
-Name: "{autodesktop}\JAS Portal"; Filename: "{app}\jas-launcher.exe"; Tasks: desktopicon
+Name: "{group}\JAS"; Filename: "{app}\jas-launcher.exe"
+Name: "{autodesktop}\JAS"; Filename: "{app}\jas-launcher.exe"; Tasks: desktopicon
 Name: "{group}\JAS data folder"; Filename: "{localappdata}\JAS"
 Name: "{group}\JAS logs"; Filename: "{localappdata}\JAS\logs"
 Name: "{group}\Uninstall JAS"; Filename: "{uninstallexe}"

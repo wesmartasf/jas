@@ -18,14 +18,14 @@ administrator prompt, nothing outside your own profile.
 - Listens on `127.0.0.1` only. The portal has no password, so it is reachable
   only from this PC. To open it to your network, change `bind` to `0.0.0.0:<port>`
   in `jas.toml` and allow `jas.exe` through Windows Firewall.
-- Adds a **JAS Portal** shortcut (Start Menu, optional desktop icon) and,
+- Adds a **JAS** shortcut (Start Menu, optional desktop icon) and,
   optionally, starts JAS every time you sign in to Windows.
 
 ## How JAS runs
 
 There is no Windows service. `jas-launcher.exe` starts `jas.exe` hidden, as you,
 with the right config and asset paths, and writes its output to
-`%LOCALAPPDATA%\JAS\logs\jas.log`. The **JAS Portal** shortcut starts JAS if it is
+`%LOCALAPPDATA%\JAS\logs\jas.log`. The **JAS** shortcut starts JAS if it is
 not running and then opens `http://localhost:<port>/` in your browser. At sign-in
 the same launcher runs with `--background` (no browser).
 
@@ -50,7 +50,7 @@ JAS-Setup-0.1.0-x64.exe /VERYSILENT /PORT=8787
 | `%LOCALAPPDATA%\JAS\logs\jas.log` | server output |
 
 To change the port later, edit `bind` in `jas.toml` and restart JAS (end
-`jas.exe` in Task Manager, then use the JAS Portal shortcut), or re-run the
+`jas.exe` in Task Manager, then use the JAS shortcut), or re-run the
 installer.
 
 ## Uninstall
